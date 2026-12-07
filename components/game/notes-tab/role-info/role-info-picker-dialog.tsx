@@ -14,6 +14,8 @@ import {
 } from '@/utils/role-info-utils';
 import { getRoleDisplayForMode } from '@/utils/role-utils';
 
+const LATEST_DAY = 9999;
+
 export type RoleInfoPickerDialogProps = {
   day: number;
   onClose: () => void;
@@ -302,11 +304,7 @@ function SlotOptions({
           label={option.name}
           list
           onPress={() => onSelect(option.id)}
-          role={
-            showRoles
-              ? getRoleDisplayForMode(option, players, day, roles, 'all', phase).roles[0]
-              : undefined
-          }
+          role={showRoles ? getPickerPlayerRole(option, players, day, roles, phase) : undefined}
           selected={value === option.id}
         />
       ));
@@ -358,6 +356,20 @@ function SlotOptions({
         />
       );
   }
+}
+
+/** The role known by this phase, else the latest one logged later, so a finished game shows every icon. */
+function getPickerPlayerRole(
+  player: Player,
+  players: Player[],
+  day: number,
+  roles: Role[],
+  phase: GamePhase,
+) {
+  return (
+    getRoleDisplayForMode(player, players, day, roles, 'all', phase).roles[0] ??
+    getRoleDisplayForMode(player, players, LATEST_DAY, roles, 'all', 'night').roles[0]
+  );
 }
 
 function PickerOption({
