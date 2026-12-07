@@ -415,24 +415,19 @@ export default function GameRoute() {
   const votingNomination = votingNominationId
     ? activeGame.conversations.find((conversation) => conversation.id === votingNominationId)
     : undefined;
-  // Dead players can't vote on a Traveller.
+  // Everyone, dead or alive, may vote on a Traveller.
   const votingOnTraveler =
     !!votingNomination &&
     isTravelerNomination(votingNomination, activeGame.players, activeGame.script?.roles);
-  const travelerVoteBlockedPlayerIds = votingOnTraveler
-    ? new Set(
-        activeGame.players
-          .filter((player) => isPlayerCurrentlyDead(player, activeGame.activeDay, activePhase))
-          .map((player) => player.id),
-      )
-    : undefined;
   const disabledPlayerIds =
     trackingMode === 'nomination'
       ? [...nominatedPlayerIds].filter((playerId) => playerId !== selectedPlayerIds[0])
       : votingNominationId
-        ? [...(travelerVoteBlockedPlayerIds ?? deadVoteUnavailablePlayerIds)].filter(
-            (playerId) => !selectedPlayerIds.includes(playerId),
-          )
+        ? votingOnTraveler
+          ? []
+          : [...deadVoteUnavailablePlayerIds].filter(
+              (playerId) => !selectedPlayerIds.includes(playerId),
+            )
         : [];
   const gameRoles = activeGame.script?.roles ?? [];
   const dimmedPlayerIds =
@@ -584,15 +579,15 @@ export default function GameRoute() {
       if (
         player &&
         !selectedPlayerIds.includes(playerId) &&
-        (travelerVoteBlockedPlayerIds?.has(playerId) ||
-          !hasDeadVoteAvailable(
-            player,
-            activeGame.activeDay,
-            activePhase,
-            activeGame.conversations,
-            activeGame.script?.roles,
-            activeGame.players,
-          )) &&
+        !votingOnTraveler &&
+        !hasDeadVoteAvailable(
+          player,
+          activeGame.activeDay,
+          activePhase,
+          activeGame.conversations,
+          activeGame.script?.roles,
+          activeGame.players,
+        ) &&
         isPlayerCurrentlyDead(player, activeGame.activeDay, activePhase)
       ) {
         return;

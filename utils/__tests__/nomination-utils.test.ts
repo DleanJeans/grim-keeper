@@ -172,8 +172,8 @@ describe('Traveller nominations', () => {
     expect(getNominationAvailability(cast, [nom('n1', 'a', 't')], 2).canNominate).toHaveLength(2);
   });
 
-  it("does not count dead players' votes on a Traveller", () => {
-    expect(getVoteCount(nom('n1', 'a', 't', ['a', 'b', 'd']), cast, roles)).toBe(2);
+  it("counts dead players' votes on a Traveller", () => {
+    expect(getVoteCount(nom('n1', 'a', 't', ['a', 'b', 'd']), cast, roles)).toBe(3);
     expect(getVoteCount(nom('n2', 'a', 'b', ['a', 'b', 'd']), cast, roles)).toBe(3);
   });
 

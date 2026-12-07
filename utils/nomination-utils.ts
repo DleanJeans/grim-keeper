@@ -19,8 +19,7 @@ export function getVotesToExecute(players: Player[], day: number): number {
 }
 
 /**
- * Votes on a nomination: each voter's hand, with a dead Banshee's counting twice. Dead players'
- * votes don't count when the nominee is a Traveller (pass the script `roles` to detect that).
+ * Votes on a nomination: each voter's hand, with a dead Banshee's counting twice.
  */
 export function getVoteCount(
   nomination: Pick<Conversation, 'day' | 'voterIds'> &
@@ -29,10 +28,8 @@ export function getVoteCount(
   roles?: Role[],
 ): number {
   const playerById = new Map(players.map((player) => [player.id, player]));
-  const ignoreDead = isTravelerNomination(nomination, players, roles);
   return (nomination.voterIds ?? []).reduce((votes, voterId) => {
     const voter = playerById.get(voterId);
-    if (voter && ignoreDead && isDeadVote(voter, nomination.day)) return votes;
     return votes + (voter ? getVoteWeight(voter, nomination.day) : 1);
   }, 0);
 }
