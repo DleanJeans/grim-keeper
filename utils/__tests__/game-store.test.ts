@@ -666,7 +666,7 @@ describe('updateGamePlayers', () => {
     });
   });
 
-  it('keeps tokens where they were when the seat order changes', () => {
+  it('swaps the tokens of two players whose seats are swapped', () => {
     const game: Game = {
       activeDay: 1,
       conversations: [],
@@ -703,7 +703,43 @@ describe('updateGamePlayers', () => {
       ['alice', 2],
       ['cat', 3],
     ]);
-    for (const player of players) {
+    const positionOf = (id: string) => players.find((player) => player.id === id)?.position;
+    expect(positionOf('alice')).toEqual(before.bob);
+    expect(positionOf('bob')).toEqual(before.alice);
+    expect(positionOf('cat')).toEqual(before.cat);
+  });
+
+  it('keeps tokens where they were when players are moved to other seats', () => {
+    const game: Game = {
+      activeDay: 1,
+      conversations: [],
+      createdAt: '2026-07-07T00:00:00.000Z',
+      id: 'game-1',
+      mapHeight: 400,
+      mapWidth: 600,
+      players: [
+        { id: 'app-user', name: 'You', seat: 0 },
+        { id: 'alice', name: 'Alice', seat: 1 },
+        { id: 'bob', name: 'Bob', seat: 2 },
+        { id: 'cat', name: 'Cat', seat: 3 },
+      ],
+      updatedAt: '2026-07-07T00:00:00.000Z',
+    };
+    const before = Object.fromEntries(
+      game.players.map((player) => [
+        player.id,
+        getPlayerMapPosition(player, game.players, 600, 400, game.tokenSize),
+      ]),
+    );
+
+    useGameStore.setState({ games: [game] });
+    useGameStore.getState().updateGamePlayers('game-1', [
+      { id: 'cat', name: 'Cat' },
+      { id: 'alice', name: 'Alice' },
+      { id: 'bob', name: 'Bob' },
+    ]);
+
+    for (const player of useGameStore.getState().games[0].players) {
       expect(player.position).toEqual(before[player.id]);
     }
   });

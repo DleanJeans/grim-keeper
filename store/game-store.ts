@@ -863,21 +863,43 @@ export const useGameStore = create<GameState>()(
               !player.isStoryteller &&
               newSeatById.get(player.id) !== player.seat,
           );
-          const pinPosition = (player: Player) =>
-            seatsChanged &&
-            !player.position &&
-            game.mapWidth !== undefined &&
-            game.mapHeight !== undefined
-              ? {
-                  position: getPlayerMapPosition(
-                    player,
-                    game.players,
-                    game.mapWidth,
-                    game.mapHeight,
-                    game.tokenSize,
-                  ),
-                }
-              : {};
+          const getOldPosition = (player: Player) =>
+            player.position ??
+            (game.mapWidth !== undefined && game.mapHeight !== undefined
+              ? getPlayerMapPosition(
+                  player,
+                  game.players,
+                  game.mapWidth,
+                  game.mapHeight,
+                  game.tokenSize,
+                )
+              : undefined);
+          // Swapping two players' seats also swaps their tokens on the map.
+          const movedPlayers = game.players.filter(
+            (player) =>
+              player.id !== APP_USER_ID &&
+              !player.isStoryteller &&
+              newSeatById.has(player.id) &&
+              newSeatById.get(player.id) !== player.seat,
+          );
+          const swappedPlayers =
+            movedPlayers.length === 2 &&
+            newSeatById.get(movedPlayers[0].id) === movedPlayers[1].seat &&
+            newSeatById.get(movedPlayers[1].id) === movedPlayers[0].seat
+              ? movedPlayers
+              : undefined;
+          const pinPosition = (player: Player) => {
+            if (swappedPlayers?.includes(player)) {
+              const other = swappedPlayers.find((candidate) => candidate !== player);
+              const position = other && getOldPosition(other);
+              return position ? { position } : {};
+            }
+            if (seatsChanged && !player.position) {
+              const position = getOldPosition(player);
+              return position ? { position } : {};
+            }
+            return {};
+          };
           const players = [
             ...(appUserStorytells
               ? []
