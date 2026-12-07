@@ -69,7 +69,11 @@ import {
   type RoleInfoClaimer,
   type RoleInfoSlot,
 } from '@/utils/role-info-utils';
-import { getRoleAssignmentForDayOrPrevious, getRolesByIds } from '@/utils/role-utils';
+import {
+  getKnownPlayerRole,
+  getRoleAssignmentForDayOrPrevious,
+  getRolesByIds,
+} from '@/utils/role-utils';
 import { getSavedNotesForRole } from '@/utils/saved-note-utils';
 import { getGameScriptRoles, isSushiBuffetScript } from '@/utils/script-service';
 import { getTrueEmpathInfo } from '@/utils/true-info-utils';
@@ -989,6 +993,9 @@ function RoleInfoClaimerRow({
   return (
     <RoleInfoRow
       footer={footer}
+      getPlayerRole={(owner) =>
+        getKnownPlayerRole(owner, players, activeDay, [...rolesById.values()], activePhase)
+      }
       lines={lines}
       owners={owners}
       playersById={playersById}

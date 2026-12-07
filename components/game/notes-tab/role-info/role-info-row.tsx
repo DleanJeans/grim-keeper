@@ -53,6 +53,8 @@ export type RoleInfoLine = {
 export type RoleInfoRowProps = {
   /** Shown under the row, above its separator, such as the character's saved notes. */
   footer?: ReactNode;
+  /** A picked player's claimed or confirmed role. */
+  getPlayerRole?: (player: Player) => Role | undefined;
   lines: RoleInfoLine[];
   owners: Player[];
   playersById: Map<string, Player>;
@@ -64,6 +66,7 @@ export type RoleInfoRowProps = {
 /** One character's row in the info table: role cell, then a line of tokens per phase shown. */
 export function RoleInfoRow({
   footer,
+  getPlayerRole,
   lines,
   owners,
   playersById,
@@ -95,6 +98,7 @@ export function RoleInfoRow({
             <RoleInfoLineTokens
               isCompact={isCompact}
               key={line.key}
+              getPlayerRole={getPlayerRole}
               line={line}
               playersById={playersById}
               rolesById={rolesById}
@@ -315,6 +319,7 @@ const styles = StyleSheet.create({
 });
 
 function RoleInfoLineTokens({
+  getPlayerRole,
   isCompact,
   line,
   playersById,
@@ -322,6 +327,7 @@ function RoleInfoLineTokens({
   template,
 }: {
   /** One of several single-token lines laid out side by side. */
+  getPlayerRole?: (player: Player) => Role | undefined;
   isCompact: boolean;
   line: RoleInfoLine;
   playersById: Map<string, Player>;
@@ -385,6 +391,7 @@ function RoleInfoLineTokens({
                   key={slot.id}
                   onPress={() => onPressSlot(slot)}
                   player={getSlotPlayer(slot, values[slot.id], playersById)}
+                  playerRole={getSlotPlayerRole(slot, values[slot.id], playersById, getPlayerRole)}
                   role={getSlotRole(slot, values[slot.id], rolesById)}
                   slot={slot}
                   value={values[slot.id]}
@@ -410,6 +417,7 @@ function RoleInfoLineTokens({
                 key={slot.id}
                 onPress={() => onPressSlot(slot)}
                 player={getSlotPlayer(slot, values[slot.id], playersById)}
+                playerRole={getSlotPlayerRole(slot, values[slot.id], playersById, getPlayerRole)}
                 role={getSlotRole(slot, values[slot.id], rolesById)}
                 slot={slot}
                 value={values[slot.id]}
@@ -631,6 +639,16 @@ function getSlotPlayer(
   playersById: Map<string, Player>,
 ) {
   return slot.kind === 'player' && value ? playersById.get(value) : undefined;
+}
+
+function getSlotPlayerRole(
+  slot: RoleInfoSlot,
+  value: string | undefined,
+  playersById: Map<string, Player>,
+  getPlayerRole?: (player: Player) => Role | undefined,
+) {
+  const player = getSlotPlayer(slot, value, playersById);
+  return player ? getPlayerRole?.(player) : undefined;
 }
 
 function getSlotRole(slot: RoleInfoSlot, value: string | undefined, rolesById: Map<string, Role>) {

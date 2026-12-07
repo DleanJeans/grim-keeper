@@ -600,6 +600,22 @@ export function getRoleDisplayForMode(
   return assignment ? getRoleDisplayFromAssignment(assignment, roles) : EMPTY_ROLE_DISPLAY;
 }
 
+const LATEST_DAY = 9999;
+
+/** The claimed or confirmed role known by this phase, else the latest one logged later. */
+export function getKnownPlayerRole(
+  player: Player,
+  players: Player[],
+  day: number,
+  roles: Role[],
+  phase: GamePhase = 'day',
+) {
+  return (
+    getRoleDisplayForMode(player, players, day, roles, 'all', phase).roles[0] ??
+    getRoleDisplayForMode(player, players, LATEST_DAY, roles, 'all', 'night').roles[0]
+  );
+}
+
 export function getReferencedRoleIdsForDayOrPrevious(
   players: Player[],
   day: number,

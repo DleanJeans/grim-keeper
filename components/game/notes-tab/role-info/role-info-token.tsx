@@ -18,6 +18,8 @@ export type RoleInfoTokenProps = {
   crossedOut?: boolean;
   onPress?: () => void;
   player?: Player;
+  /** The picked player's claimed or confirmed role, shown under the token instead of the slot label. */
+  playerRole?: Role;
   role?: Role;
   slot: RoleInfoSlot;
   value?: string;
@@ -28,6 +30,7 @@ export function RoleInfoToken({
   crossedOut,
   onPress,
   player,
+  playerRole,
   role,
   slot,
   value,
@@ -62,7 +65,7 @@ export function RoleInfoToken({
         </View>
       )}
       <Text numberOfLines={1} style={styles.label}>
-        {slot.label}
+        {playerRole?.name ?? slot.label}
       </Text>
     </View>
   );
