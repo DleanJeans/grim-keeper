@@ -279,6 +279,8 @@ type GameState = GameData & {
   setGameLessons: (gameId: string, lessons: GameLessonInput[]) => void;
   setActiveDay: (gameId: string, day: number) => void;
   setGamePhase: (gameId: string, day: number, phase: GamePhase) => void;
+  /** Moves "today" to a day, or back to the latest day with anything logged when unset. */
+  setGameToday: (gameId: string, day?: number) => void;
   setDefaultStartingNight: (night: StartingNight) => void;
   setQuickTags: (tags: string[]) => void;
   updatePlayerPosition: (gameId: string, playerId: string, position: PlayerPosition) => void;
@@ -1854,6 +1856,19 @@ export const useGameStore = create<GameState>()(
                 }
               : game,
           ),
+        }));
+      },
+      setGameToday: (gameId, day) => {
+        set((state) => ({
+          games: state.games.map((game) => {
+            if (game.id !== gameId) return game;
+            const { today: _today, ...rest } = game;
+            return {
+              ...rest,
+              ...(day === undefined ? {} : { today: Math.max(1, day) }),
+              updatedAt: new Date().toISOString(),
+            };
+          }),
         }));
       },
       setDefaultStartingNight: (night) => set({ defaultStartingNight: night === 0 ? 0 : 1 }),

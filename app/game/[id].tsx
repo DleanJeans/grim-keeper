@@ -1,4 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { ChevronsRight, Undo2 } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -12,10 +13,14 @@ import { ActiveGameTab } from '@/components/game/active-game-tab';
 import { CharacterTypeCountEditor } from '@/components/game/character-type-counts';
 import { ClaimClashWarnings } from '@/components/game/claim-clash-warnings';
 import { DayCard } from '@/components/game/day-card';
+import { DayChipButton } from '@/components/game/day-chip-button';
+import { DayControls } from '@/components/game/day-controls';
 import { DayCount } from '@/components/game/day-count';
 import { DayEditLockButton } from '@/components/game/day-edit-lock-button';
 import { DayRecapSheet } from '@/components/game/day-recap-sheet';
 import { DaysLeftNote } from '@/components/game/days-left-note';
+import { EndRevealNote } from '@/components/game/end-reveal-note';
+import { EndTitle } from '@/components/game/end-title';
 import { GameMap } from '@/components/game/game-map';
 import {
   type GameRouteContextValue,
@@ -42,6 +47,7 @@ import { useScaledWindowDimensions } from '@/hooks/use-scaled-window-dimensions'
 import { useWebFullscreen } from '@/hooks/use-web-fullscreen';
 import { useDjStore } from '@/store/dj-store';
 import { getGameById, useGameStore } from '@/store/game-store';
+import { useTimelineStyleStore } from '@/store/timeline-style-store';
 import { colors } from '@/theme/colors';
 import type {
   Game,
@@ -59,11 +65,18 @@ import {
   getAdjacentPhasePosition,
   getDayCutoffForPhase,
   getGameActivePhase,
+  getLatestPhaseIndexWithData,
   getLatestPhaseWithData,
   getPhaseIndex,
   getPhaseLabel,
 } from '@/utils/game-phase-utils';
-import { getLastDayWithData } from '@/utils/game-utils';
+import {
+  canUndoEndDay,
+  getToday,
+  getTodayAfterUndo,
+  getTodayPosition,
+} from '@/utils/game-today-utils';
+import { getLastDayWithData, getResultLabel } from '@/utils/game-utils';
 import {
   arrangePlayerMapPositions,
   clampMapHeight,
@@ -135,6 +148,9 @@ export default function GameRoute() {
   const deleteConversation = useGameStore((state) => state.deleteConversation);
   const setActiveDay = useGameStore((state) => state.setActiveDay);
   const setGamePhase = useGameStore((state) => state.setGamePhase);
+  const setGameToday = useGameStore((state) => state.setGameToday);
+  const timelineStyle = useTimelineStyleStore((state) => state.timelineStyle);
+  const [endSelected, setEndSelected] = useState(false);
   const setMapDimensions = useGameStore((state) => state.setMapDimensions);
   const setTokenSize = useGameStore((state) => state.setTokenSize);
   const setCharacterTypeCounts = useGameStore((state) => state.setCharacterTypeCounts);
@@ -316,9 +332,9 @@ export default function GameRoute() {
       }
       return;
     }
-    const latest = getLatestPhaseWithData(game);
-    if (game.activeDay !== latest.activeDay || getGameActivePhase(game) !== latest.activePhase) {
-      setGamePhase(game.id, latest.activeDay, latest.activePhase);
+    const today = getTodayPosition(game);
+    if (game.activeDay !== today.activeDay || getGameActivePhase(game) !== today.activePhase) {
+      setGamePhase(game.id, today.activeDay, today.activePhase);
     }
   }, [dayParam, game, setActiveDay, setGamePhase]);
 
@@ -454,6 +470,16 @@ export default function GameRoute() {
       .map((player) => player.id),
   );
   const nonTravelerPlayers = countedPlayers.filter((player) => !travelerPlayerIds.has(player.id));
+  const today = getToday(activeGame);
+  const todayPosition = getTodayPosition(activeGame);
+  const viewingToday = activeGame.activeDay === today;
+  const canUndoToday = canUndoEndDay(activeGame);
+  const gameResult = activeGame.result;
+  const resultLabel = gameResult ? getResultLabel(activeGame, gameResult) : undefined;
+  const showEnd = endSelected && gameResult !== undefined;
+  const confirmedPlayerCount = countedPlayers.filter((player) =>
+    player.roleAssignments?.some((assignment) => assignment.kind === 'confirm'),
+  ).length;
   const deadPlayerCount = nonTravelerPlayers.filter((player) =>
     isPlayerCurrentlyDead(player, activeGame.activeDay, activePhase),
   ).length;
@@ -805,6 +831,7 @@ export default function GameRoute() {
   }
 
   function handleChangePhase(day: number, phase: 'day' | 'night') {
+    setEndSelected(false);
     const selectedPlayerId = focusedPlayerId;
     // Checking another day keeps the nomination going instead of dropping it.
     handlePauseNomination();
@@ -815,7 +842,39 @@ export default function GameRoute() {
     setGamePhase(activeGame.id, day, phase);
   }
 
+  function handleEndDay() {
+    setGameToday(activeGame.id, today + 1);
+    handleChangePhase(today + 1, 'night');
+  }
+
+  function handleUndoEndDay() {
+    setGameToday(activeGame.id, getTodayAfterUndo(activeGame));
+    handleChangePhase(today - 1, 'day');
+  }
+
+  function handleGoToToday() {
+    const position = getTodayPosition(activeGame);
+    handleChangePhase(position.activeDay, position.activePhase);
+  }
+
+  /** The end node: the last phase's state, with roles shown for confirming them. */
+  function handleSelectEnd() {
+    const latest = getLatestPhaseWithData(activeGame);
+    handleChangePhase(latest.activeDay, latest.activePhase);
+    setEndSelected(true);
+    setShowRoles(true);
+    setActiveRoleDisplayModes(['confirm', 'claim']);
+  }
+
   function handleSwipePhase(direction: -1 | 1) {
+    if (endSelected) {
+      if (direction === -1) setEndSelected(false);
+      return;
+    }
+    if (direction === 1 && activeGame.result && activePhaseIndex >= latestPhaseIndex) {
+      handleSelectEnd();
+      return;
+    }
     if (direction === -1 && activePhaseIndex === 0) return;
     const target = getAdjacentPhasePosition(activePosition, direction);
     handleChangePhase(target.activeDay, target.activePhase);
@@ -1402,13 +1461,17 @@ export default function GameRoute() {
 
               <DayCard key="day-card" onSwipe={handleSwipePhase}>
                 <View style={styles.dayCardHeader}>
-                  <DayCount
-                    activeDay={activeGame.activeDay}
-                    activePhase={activePhase}
-                    lastDayWithData={lastDayWithData}
-                    onPress={() => setRecapOpen(true)}
-                    startingNight={startingNight}
-                  />
+                  {showEnd && gameResult && resultLabel ? (
+                    <EndTitle label={resultLabel} result={gameResult} />
+                  ) : (
+                    <DayCount
+                      activeDay={activeGame.activeDay}
+                      activePhase={activePhase}
+                      lastDayWithData={lastDayWithData}
+                      onPress={() => setRecapOpen(true)}
+                      startingNight={startingNight}
+                    />
+                  )}
                   <DayRecapSheet
                     activePhase={activePhase}
                     day={activeGame.activeDay}
@@ -1420,29 +1483,70 @@ export default function GameRoute() {
                     visible={recapOpen}
                   />
                   <View style={styles.spacer} />
-                  {activePhase === 'day' ? (
+                  {showEnd ? null : timelineStyle === 'capsules' && !gameResult && !viewingToday ? (
+                    <DayChipButton
+                      icon={ChevronsRight}
+                      iconAfter
+                      label="Today"
+                      onPress={handleGoToToday}
+                      variant="outline"
+                    />
+                  ) : timelineStyle === 'capsules' && !gameResult && canUndoToday ? (
+                    <DayChipButton
+                      icon={Undo2}
+                      label="Undo"
+                      onPress={handleUndoEndDay}
+                      variant="ghost"
+                    />
+                  ) : activePhase === 'day' ? (
                     <DaysLeftNote alivePlayerCount={alivePlayerCount} />
                   ) : null}
-                  <DayEditLockButton
-                    phaseLabel={getPhaseLabel(
-                      { activeDay: activeGame.activeDay, activePhase },
-                      startingNight,
-                    )}
-                    locked={dayEditLocked}
-                    onToggle={() => setDayEditLocked((locked) => !locked)}
-                  />
+                  {showEnd ? null : (
+                    <DayEditLockButton
+                      phaseLabel={getPhaseLabel(
+                        { activeDay: activeGame.activeDay, activePhase },
+                        startingNight,
+                      )}
+                      locked={dayEditLocked}
+                      onToggle={() => setDayEditLocked((locked) => !locked)}
+                    />
+                  )}
                 </View>
-                {activePhase === 'day' && alivePlayerCount === 3 ? (
+                {activePhase === 'day' && alivePlayerCount === 3 && !showEnd ? (
                   <GhostVotesNote ghostVoterNames={ghostVoterNames} />
                 ) : null}
                 <PhaseTimeline
                   activeDay={activeGame.activeDay}
                   activePhase={activePhase}
-                  latestPhase={latestPhase ?? activePosition}
+                  endSelected={showEnd}
+                  latestDataIndex={getLatestPhaseIndexWithData(activeGame)}
                   onChangePhase={handleChangePhase}
+                  onEndDay={handleEndDay}
+                  onSelectEnd={handleSelectEnd}
                   players={activeGame.players}
+                  result={gameResult}
+                  resultLabel={resultLabel}
                   startingNight={startingNight}
+                  today={today}
+                  todayIndex={getPhaseIndex(todayPosition)}
                 />
+                {showEnd && gameResult ? (
+                  <EndRevealNote
+                    confirmedCount={confirmedPlayerCount}
+                    playerCount={countedPlayers.length}
+                    result={gameResult}
+                  />
+                ) : null}
+                {timelineStyle === 'stacked' && !gameResult ? (
+                  <DayControls
+                    canUndo={canUndoToday}
+                    onEndDay={handleEndDay}
+                    onGoToToday={handleGoToToday}
+                    onUndo={handleUndoEndDay}
+                    today={today}
+                    viewingToday={viewingToday}
+                  />
+                ) : null}
                 <View style={styles.dayCardCounts}>
                   <CharacterTypeCountEditor
                     counts={activeGame.characterTypeCounts}

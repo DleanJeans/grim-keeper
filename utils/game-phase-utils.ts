@@ -57,6 +57,17 @@ export function getPhaseLabel(position: GamePhasePosition, startingNight: Starti
 }
 
 export function getLatestPhaseWithData(game: Game): GamePhasePosition {
+  const latestPhaseIndex = getLatestPhaseIndexWithData(game);
+  return latestPhaseIndex < 0
+    ? {
+        activeDay: game.activeDay,
+        activePhase: getGameActivePhase(game),
+      }
+    : getPhasePositionAtIndex(latestPhaseIndex);
+}
+
+/** Index of the latest phase with anything logged, or -1 when nothing is. */
+export function getLatestPhaseIndexWithData(game: Game): number {
   let latestPhaseIndex = -1;
 
   const include = (day: number, phase: GamePhase) => {
@@ -89,12 +100,7 @@ export function getLatestPhaseWithData(game: Game): GamePhasePosition {
     }
   }
 
-  return latestPhaseIndex < 0
-    ? {
-        activeDay: game.activeDay,
-        activePhase: getGameActivePhase(game),
-      }
-    : getPhasePositionAtIndex(latestPhaseIndex);
+  return latestPhaseIndex;
 }
 
 export function getDeathPhase(death: {

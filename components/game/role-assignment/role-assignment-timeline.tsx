@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-
-import { getStops, type Stop } from '@/components/game/phase-timeline';
 import { ROLE_KINDS, type RoleKind } from '@/components/game/role-assignment/role-kinds';
 import { RoleIcon } from '@/components/role-icon';
 import { Text } from '@/components/text';
@@ -13,6 +11,7 @@ import {
   getPhaseLabel,
   getPhasePositionAtIndex,
 } from '@/utils/game-phase-utils';
+import { getStops, type Stop } from '@/utils/phase-timeline-utils';
 import type { RoleAssignmentHistoryEntry } from '@/utils/role-assignment-history';
 import { getRolesByIds } from '@/utils/role-utils';
 

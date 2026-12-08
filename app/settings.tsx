@@ -12,6 +12,7 @@ import { GoogleSyncCard } from '@/components/settings/google-sync-card';
 import { NightStartSettingsCard } from '@/components/settings/night-start-settings-card';
 import { SizeSettingsCard } from '@/components/settings/size-settings-card';
 import { ThemeSettingsCard } from '@/components/settings/theme-settings-card';
+import { TimelineStyleSettingsCard } from '@/components/settings/timeline-style-settings-card';
 import { TokenInfoSettingsCard } from '@/components/settings/token-info-settings-card';
 import { Text } from '@/components/text';
 import { TitleHeader } from '@/components/title-header';
@@ -59,6 +60,7 @@ export default function SettingsRoute() {
           <DjSettingsCard />
           <AutoFullscreenSettingsCard />
           <NightStartSettingsCard />
+          <TimelineStyleSettingsCard />
           <TokenInfoSettingsCard />
           <GoogleSyncCard />
           <DataTransferCard />

@@ -270,6 +270,7 @@ function isGame(value: unknown): value is SerializedGame {
     isOptionalString(value.activeTheoryId) &&
     isOptionalString(value.knavesLiarId) &&
     isOptionalFiniteNumber(value.knavesSwitchDay) &&
+    isOptionalFiniteNumber(value.today) &&
     (value.script === undefined || isSerializedStoredScript(value.script))
   );
 }

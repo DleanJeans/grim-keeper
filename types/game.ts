@@ -176,6 +176,8 @@ export type Game = {
   updatedAt: string;
   activeDay: number;
   activePhase?: GamePhase;
+  /** Day moved to with End day. Today is this or the latest day with anything logged, if later. */
+  today?: number;
   startingNight?: StartingNight;
   result?: GameResult;
   /** The app user's own takeaways from this game, one per box in the Game result dialog. */
